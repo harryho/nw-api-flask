@@ -1,0 +1,236 @@
+@baseUrl = http://localhost:5000/api/v1
+@adminEmail = admin@northwind.com
+@adminPassword = Admin123!
+@managerEmail = manager@northwind.com
+@managerPassword = Manager123!
+@viewerEmail = viewer@northwind.com
+@viewerPassword = Viewer123!
+
+### Health Check - Liveness
+GET http://localhost:5000/healthz/live
+
+### Health Check - Readiness
+GET http://localhost:5000/healthz/ready
+
+### OpenAPI Documentation
+GET http://localhost:5000/api/docs
+
+#####################
+# Authentication
+#####################
+
+### Login as Admin
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Login as Manager
+# @name managerLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}",
+  "password": "{{managerPassword}}"
+}
+
+### Login as Viewer
+# @name viewerLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{viewerEmail}}",
+  "password": "{{viewerPassword}}"
+}
+
+### Refresh Token
+POST {{baseUrl}}/auth/refresh
+Authorization: Bearer {{adminLogin.response.body.refresh_token}}
+
+### Logout
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+#####################
+# Categories
+#####################
+
+### Get All Categories
+GET {{baseUrl}}/categories/
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+### Get Category by ID
+GET {{baseUrl}}/categories/1
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+### Create Category (Admin only)
+POST {{baseUrl}}/categories/
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Electronics",
+  "description": "Electronic devices and accessories"
+}
+
+### Update Category (Manager or Admin)
+PUT {{baseUrl}}/categories/1
+Authorization: Bearer {{managerLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Beverages",
+  "description": "Updated description: Soft drinks, coffees, teas, beers, and ales"
+}
+
+### Delete Category (Admin only)
+DELETE {{baseUrl}}/categories/9
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+#####################
+# Products
+#####################
+
+### Get All Products
+GET {{baseUrl}}/products/
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Products with Filters
+GET {{baseUrl}}/products/?category_id=1&min_price=10&max_price=50&in_stock=true&sort_by=price&order=asc&page=1&per_page=10
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Products by Category
+GET {{baseUrl}}/products/?category_id=2
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Products by Supplier
+GET {{baseUrl}}/products/?supplier_id=1
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Products in Stock
+GET {{baseUrl}}/products/?in_stock=true
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Out of Stock Products
+GET {{baseUrl}}/products/?in_stock=false
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Products Sorted by Price
+GET {{baseUrl}}/products/?sort_by=price&order=desc
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Product by ID
+GET {{baseUrl}}/products/1
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Create Product (Admin only)
+POST {{baseUrl}}/products/
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Test Product",
+  "description": "A test product",
+  "price": 29.99,
+  "stock": 100,
+  "category_id": 1,
+  "supplier_id": 1
+}
+
+### Update Product (Manager or Admin)
+PUT {{baseUrl}}/products/1
+Authorization: Bearer {{managerLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Chai",
+  "description": "10 boxes x 20 bags - Premium Quality",
+  "price": 19.50,
+  "stock": 45,
+  "category_id": 1,
+  "supplier_id": 1
+}
+
+### Delete Product (Admin only)
+DELETE {{baseUrl}}/products/26
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+#####################
+# Suppliers
+#####################
+
+### Get All Suppliers
+GET {{baseUrl}}/suppliers/
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Get Supplier by ID
+GET {{baseUrl}}/suppliers/1
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Create Supplier (Admin only)
+POST {{baseUrl}}/suppliers/
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Test Supplier",
+  "contact_name": "John Doe",
+  "email": "john@testsupplier.com",
+  "phone": "+1234567890",
+  "address": "123 Test St, Test City, TC 12345"
+}
+
+### Update Supplier (Manager or Admin)
+PUT {{baseUrl}}/suppliers/1
+Authorization: Bearer {{managerLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Exotic Liquids",
+  "contact_name": "Charlotte Cooper",
+  "email": "charlotte@exoticliquids.com",
+  "phone": "(171) 555-2222",
+  "address": "49 Gilbert St., London EC1 4SD, UK - Updated"
+}
+
+### Delete Supplier (Admin only)
+DELETE {{baseUrl}}/suppliers/6
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+
+#####################
+# Error Scenarios
+#####################
+
+### Unauthorized Access (No Token)
+GET {{baseUrl}}/categories/
+
+### Forbidden Access (Viewer trying to create)
+POST {{baseUrl}}/categories/
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Should Fail",
+  "description": "Viewer doesn't have permission"
+}
+
+### Not Found
+GET {{baseUrl}}/products/99999
+Authorization: Bearer {{viewerLogin.response.body.access_token}}
+
+### Validation Error
+POST {{baseUrl}}/products/
+Authorization: Bearer {{adminLogin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -10,
+  "stock": -5
+}
